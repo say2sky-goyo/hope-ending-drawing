@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>희망엔딩 드로잉</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 따뜻하고 조용하게, 어르신들의 그림책을 펼쳐 보는 자리
+   IDEA: 책상 위에 펼쳐진 실제 그림책
+   PICTURE: 책 자체가 화면의 주인공
+   COLOUR and TYPE: 표지의 크림색 종이, 남색 제목, 코스모스 분홍 포인트 / 고운돋움
+   LAYOUT: 위에 작은 제목, 가운데 책, 아래 넘김 도구와 작가별 바로가기 */
+:root{color-scheme:light dark;--bg:light-dark(#f4efe3,#1d1b17);--ink:light-dark(#2b2a4a,#ece6d6);--soft:light-dark(#6c6a80,#a9a394);--pink:light-dark(#d9527a,#f08aa8);--chip:light-dark(#fffaf0,#2a2722);--line:light-dark(#e3dccb,#3a362f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button{font:inherit;color:inherit}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;padding:14px max(4vw,14px) 6px}
+.top h1{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.1;font-weight:400;letter-spacing:.04em}
+.top p{margin:0;font-size:14px;color:var(--soft)}
+</style>
+<header class="top">
+  <h1>희망엔딩 드로잉</h1>
+  <p>양주시희망노인복지관 · 어르신 아홉 분의 그림책 자서전</p>
+</header>
+
+<style>
+.stage{position:relative;margin:6px auto 0;width:min(92vw,calc((100svh - 190px)*1.416));padding:0}
+@media(max-width:760px){.stage{width:min(92vw,calc((100svh - 210px)*.708))}}
+#book{margin:0 auto}
+.page{background:#fbf8f0;overflow:hidden}
+.page img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}
+.page img.on{opacity:1}
+.loading{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;color:var(--soft)}
+.hint{text-align:center;font-size:13px;color:var(--soft);margin:6px 0 0}
+</style>
+<main class="stage" id="stage">
+  <div class="loading" id="loading">책을 펼치는 중입니다</div>
+  <div id="book"></div>
+</main>
+<p class="hint">책장 모서리를 끌거나 눌러서 넘기세요. 키보드 ← → 도 됩니다.</p>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;padding:10px max(4vw,14px)}
+.btn{min-width:44px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:var(--chip);cursor:pointer}
+.btn:hover{border-color:var(--pink)}
+.btn:focus-visible,.chip:focus-visible,input:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.count{font-variant-numeric:tabular-nums;font-size:15px;min-width:92px;text-align:center;white-space:nowrap}
+.range{width:min(340px,60vw);accent-color:var(--pink)}
+</style>
+<nav class="bar" aria-label="책장 넘기기">
+  <button class="btn" id="first" aria-label="표지로">표지</button>
+  <button class="btn" id="prev" aria-label="이전 장">◀</button>
+  <span class="count" id="count">1 / 188</span>
+  <button class="btn" id="next" aria-label="다음 장">▶</button>
+  <button class="btn" id="full">전체화면</button>
+  <input class="range" id="range" type="range" min="1" max="188" value="1" aria-label="쪽 이동">
+</nav>
+
+<style>
+.toc{padding:4px max(4vw,14px) 28px;max-width:1100px;margin:0 auto}
+.toc h2{font-size:16px;font-weight:400;color:var(--soft);margin:0 0 8px;text-align:center}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.chip{min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:12px;background:var(--chip);cursor:pointer;text-align:left;line-height:1.3}
+.chip b{display:block;font-weight:400;color:var(--pink);font-size:15px}
+.chip span{font-size:13px;color:var(--soft)}
+.chip.cur{border-color:var(--pink)}
+</style>
+<section class="toc">
+  <h2>작가별로 바로 가기</h2>
+  <div class="chips" id="chips"></div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
+<script>
+{
+  const PDF_PAGES = 186;
+  const files = [];
+  for (let i = 1; i <= PDF_PAGES; i++) files.push('p' + String(i).padStart(3, '0') + '.webp');
+  files.push(null);            // 뒤표지 앞 여백 면
+  files.push('back.webp');
+  const TOTAL = files.length;
+
+  const authors = [
+    ['권항선', '나는 활짝 핀 꽃처럼 살고 싶다', 5],
+    ['김영선', '마음을 다한 나의 삶', 25],
+    ['박영숙', '나의 그림 일기', 45],
+    ['박영자', '내 인생 그림 이야기', 65],
+    ['오덕임', '꽃처럼 피어난 나의 인생', 85],
+    ['윤신덕', '떫은 감에서 달콤한 곶감으로', 105],
+    ['윤영화', '나의 행복한 삶', 125],
+    ['정구순', '나의 어제와 그리고 오늘', 145],
+    ['정명숙', '내가 살아온 715,000여 시간의 삶을 되짚어 보며', 165]
+  ];
+
+  const book = document.getElementById('book');
+  const imgs = files.map((src, i) => {
+    const d = document.createElement('div');
+    d.className = 'page';
+    if (i === 0 || i === TOTAL - 1) d.dataset.density = 'hard';
+    const im = document.createElement('img');
+    im.alt = src ? (i === TOTAL - 1 ? '뒤표지' : (i + 1) + '쪽') : '';
+    im.decoding = 'async';
+    im.addEventListener('load', () => im.classList.add('on'));
+    d.appendChild(im);
+    book.appendChild(d);
+    return im;
+  });
+
+  const loadAround = (idx) => {
+    for (let i = Math.max(0, idx - 4); i <= Math.min(TOTAL - 1, idx + 7); i++) {
+      if (files[i] && !imgs[i].src) imgs[i].src = files[i];
+    }
+  };
+  loadAround(0);
+
+  const count = document.getElementById('count');
+  const range = document.getElementById('range');
+  range.max = TOTAL;
+  const chipsEl = document.getElementById('chips');
+  chipsEl.innerHTML = authors.map((a, k) =>
+    '<button class="chip" data-k="' + k + '"><b>' + a[0] + '</b><span>' + a[1] + '</span></button>').join('');
+
+  if (!window.St || !St.PageFlip) {
+    document.getElementById('loading').textContent = '넘김 기능을 불러오지 못했습니다. 새로고침해 주세요.';
+  } else {
+    const pf = new St.PageFlip(book, {
+      width: 466, height: 658, size: 'stretch',
+      minWidth: 200, maxWidth: 1000, minHeight: 280, maxHeight: 1400,
+      showCover: true, usePortrait: true, mobileScrollSupport: false,
+      maxShadowOpacity: 0.35, flippingTime: 700, drawShadow: true
+    });
+    pf.loadFromHTML(document.querySelectorAll('#book .page'));
+    document.getElementById('loading').remove();
+
+    const update = (idx) => {
+      loadAround(idx);
+      const label = idx === TOTAL - 1 ? '뒤표지' : (idx === 0 ? '표지' : (idx + 1) + '쪽');
+      count.textContent = label + ' / ' + PDF_PAGES;
+      range.value = idx + 1;
+      let cur = -1;
+      authors.forEach((a, k) => { if (idx + 1 >= a[2] - 1) cur = k; });
+      chipsEl.querySelectorAll('.chip').forEach((c, k) => c.classList.toggle('cur', k === cur));
+    };
+    pf.on('flip', (e) => update(e.data));
+    pf.on('changeState', () => loadAround(pf.getCurrentPageIndex()));
+    update(0);
+
+    const go = (idx) => {
+      idx = Math.max(0, Math.min(TOTAL - 1, idx));
+      loadAround(idx);
+      if (Math.abs(idx - pf.getCurrentPageIndex()) <= 2) pf.flip(idx);
+      else { pf.turnToPage(idx); update(idx); }
+    };
+    document.getElementById('prev').onclick = () => pf.flipPrev();
+    document.getElementById('next').onclick = () => pf.flipNext();
+    document.getElementById('first').onclick = () => go(0);
+    range.addEventListener('input', () => { const i = range.value - 1; loadAround(i); count.textContent = (i + 1) + '쪽 / ' + PDF_PAGES; });
+    range.addEventListener('change', () => go(range.value - 1));
+    chipsEl.addEventListener('click', (e) => {
+      const c = e.target.closest('.chip'); if (!c) return;
+      go(authors[+c.dataset.k][2] - 1);
+      document.getElementById('stage').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      if (e.key === 'ArrowRight') pf.flipNext();
+      if (e.key === 'ArrowLeft') pf.flipPrev();
+    });
+    document.getElementById('full').onclick = async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch (err) { document.getElementById('full').textContent = '전체화면 불가'; }
+    };
+  }
+}
+</script>
+</body>
+</html>
